@@ -1,0 +1,17 @@
+/* TTML Sync panel styles. Most styling is inline so the panel is visually
+   consistent regardless of Spicetify theme; this file only carries the few
+   extras that are awkward inline (focus outlines, scrollbars). */
+
+#ttml-sync-root {
+  font-family: var(--spice-font, sans-serif);
+}
+
+#ttml-sync-root textarea:focus {
+  outline: 1px solid var(--spice-button);
+  outline-offset: -1px;
+}
+
+#ttml-sync-root button:focus-visible {
+  outline: 2px solid var(--spice-button);
+  outline-offset: 1px;
+}

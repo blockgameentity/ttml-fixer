@@ -1,0 +1,18 @@
+{
+  "id": "jam_alt",
+  "name": "Jam-ALT readability benchmark",
+  "version": "documented",
+  "tier": "tier2_public_real_singing",
+  "status": "needs_rights_review",
+  "recommended_use": ["formatting_eval", "line_timing_eval", "out_of_domain_eval"],
+  "data_role": "development_evaluation",
+  "evidence_ids": ["ref-jam-alt"],
+  "limitations": ["Primary focus is readability and lyric structure rather than word timing alone.", "Source-item rights must be reviewed before media use."],
+  "rights": {"license_summary": "Research benchmark with source-item rights requiring review.", "license_url": "https://arxiv.org/abs/2408.06370", "commercial_use": "unknown", "redistributable_audio": "per_item", "redistributable_lyrics": "per_item", "requires_per_item_license": true, "download_policy": "metadata_only", "notes": ["Use metadata and user-provided samples only until rights are cleared."]},
+  "sources": [{"type": "documentation", "url": "https://arxiv.org/abs/2408.06370"}],
+  "annotations": {"granularity": ["word", "line", "section", "transcript"], "manual": "mixed", "fields": ["punctuation", "line_breaks", "section_breaks", "backing_vocals"]},
+  "annotation_contract": {"schema_version": "annotation-v1", "label_policy": "mixed", "fields": ["track_id", "audio_sha256", "annotation_sha256", "punctuation", "line_breaks", "section_breaks", "backing_vocals"], "double_annotation_fraction": null, "adjudication": "do not substitute readability labels for acoustic boundary labels"},
+  "splits": {},
+  "ingestion": {"pinning_strategy": "pin benchmark release and source-item license metadata", "manifest_format": "ingestion-v1", "required_local_files": ["manifest.json"], "hash_fields": ["audio_sha256", "annotation_sha256"], "network_policy": "authorized_source_only"},
+  "prohibited_actions": ["Do not commit copyrighted lyrics or audio.", "Do not substitute readability labels for acoustic timing ground truth."]
+}

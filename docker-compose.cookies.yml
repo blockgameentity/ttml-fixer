@@ -1,0 +1,14 @@
+# Optional authorized YouTube cookie mount. Use only when the operator has
+# permission to export cookies; the host file is never copied into the image.
+services:
+  worker:
+    environment:
+      TTML_FIXER_YTDLP_COOKIE_FILE: /run/secrets/youtube-cookies.txt
+    secrets:
+      - source: youtube_cookies
+        target: youtube-cookies.txt
+        mode: "0400"
+
+secrets:
+  youtube_cookies:
+    file: "${YOUTUBE_COOKIES_FILE:?Set YOUTUBE_COOKIES_FILE to a private Netscape-format export}"

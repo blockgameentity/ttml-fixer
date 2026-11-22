@@ -1,0 +1,96 @@
+# Single-host CPU deployment: one enqueue-only API and one inference worker.
+# Public hosting is never exposed by default; set TTML_FIXER_BIND_ADDRESS only
+# when a separately configured TLS/auth reverse proxy is in front.
+
+x-ttml-fixer-build: &ttml-fixer-build
+  build:
+    context: ./backend
+    dockerfile: Dockerfile
+  env_file:
+    - path: ./backend/.env
+      required: false
+  environment: &ttml-fixer-common-env
+    TTML_FIXER_PROFILE: homelab-cpu
+    TTML_FIXER_STATE_DIR: /var/lib/ttml-fixer/state
+    TTML_FIXER_DB_PATH: /var/lib/ttml-fixer/state/jobs.sqlite3
+    TTML_FIXER_SPOOL_DIR: /var/lib/ttml-fixer/state/spool
+    TTML_FIXER_API_TOKEN_DB: /var/lib/ttml-fixer/state/api-tokens.sqlite3
+    TTML_FIXER_RESULT_CACHE_DIR: /var/cache/ttml-fixer/results
+    HF_HOME: /var/cache/ttml-fixer/models/huggingface
+    TORCH_HOME: /var/cache/ttml-fixer/models/torch
+    XDG_CACHE_HOME: /var/cache/ttml-fixer/models
+    DENO_DIR: /var/cache/ttml-fixer/models/deno
+    TTML_FIXER_AUTO_DOWNLOAD: "true"
+    TTML_FIXER_PRELOAD_MODELS: "false"
+  volumes:
+    - type: volume
+      source: ttml-fixer-state
+      target: /var/lib/ttml-fixer
+    - type: volume
+      source: ttml-fixer-results
+      target: /var/cache/ttml-fixer/results
+  restart: unless-stopped
+  init: true
+  stop_grace_period: 45s
+
+services:
+  api:
+    <<: *ttml-fixer-build
+    command: ["uvicorn", "ttml_fixer.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      <<: *ttml-fixer-common-env
+      TTML_FIXER_EXECUTION_MODE: worker
+    ports:
+      - "${TTML_FIXER_BIND_ADDRESS:-127.0.0.1}:${TTML_FIXER_PORT:-8000}:8000"
+    mem_limit: 1g
+    cpus: 1.0
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import urllib.request;
+          urllib.request.urlopen("http://127.0.0.1:8000/health", timeout=5).close()
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  worker:
+    <<: *ttml-fixer-build
+    command: ["python", "-m", "ttml_fixer.worker"]
+    environment:
+      <<: *ttml-fixer-common-env
+      TTML_FIXER_EXECUTION_MODE: worker
+    volumes:
+      - type: volume
+        source: ttml-fixer-state
+        target: /var/lib/ttml-fixer
+      - type: volume
+        source: ttml-fixer-results
+        target: /var/cache/ttml-fixer/results
+      - type: volume
+        source: ttml-fixer-models
+        target: /var/cache/ttml-fixer/models
+    mem_limit: 24g
+    cpus: 8.0
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import sys;
+          from ttml_fixer.config import read_worker_state;
+          s=read_worker_state();
+          sys.exit(0 if s.get("state") in ("ready", "busy") and s.get("memory_safe") and s.get("disk_safe") else 1)
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10m
+
+volumes:
+  ttml-fixer-state:
+  ttml-fixer-results:
+  ttml-fixer-models:

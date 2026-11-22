@@ -1,0 +1,20 @@
+[
+  {
+    "name": "TTML Sync",
+    "description": "Upgrades Spicy Lyrics to word-level sync when lyrics are missing, unsynced, or only line-synced. Routes audio through the TTML Fixer backend.",
+    "main": "ttml-sync.mjs",
+    "readme": "README.md",
+    "authors": [
+      { "name": "desu" }
+    ],
+    "tags": [
+      "lyrics",
+      "ttml",
+      "spicy-lyrics",
+      "sync",
+      "alignment",
+      "karaoke",
+      "word-level"
+    ]
+  }
+]

@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ttml-fixer.local/eval_v2/benchmark-dataset.schema.json",
+  "title": "TTML Fixer Benchmark Dataset Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "version",
+    "tier",
+    "status",
+    "recommended_use",
+    "data_role",
+    "rights",
+    "sources",
+    "evidence_ids",
+    "annotations",
+    "annotation_contract",
+    "splits",
+    "ingestion",
+    "prohibited_actions"
+  ],
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"},
+    "name": {"type": "string", "minLength": 1},
+    "version": {"type": "string", "minLength": 1},
+    "tier": {"type": "string", "enum": ["tier2_public_real_singing", "tier3_private_hidden", "training_or_weak_supervision"]},
+    "status": {"type": "string", "enum": ["candidate", "usable", "deprecated", "needs_rights_review"]},
+    "recommended_use": {"type": "array", "minItems": 1, "items": {"type": "string", "enum": ["gold_word_timing_eval", "line_timing_eval", "formatting_eval", "calibration_eval", "stress_test", "training", "weak_supervision", "source_separation_ablation", "out_of_domain_eval"]}},
+    "data_role": {"type": "string", "enum": ["gold_evaluation", "development_evaluation", "training_only", "weak_supervision", "auxiliary_source_separation", "private_hidden"]},
+    "limitations": {"type": "array", "items": {"type": "string"}},
+    "rights": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["license_summary", "commercial_use", "redistributable_audio", "redistributable_lyrics", "requires_per_item_license", "download_policy"],
+      "properties": {
+        "license_summary": {"type": "string", "minLength": 1},
+        "license_url": {"type": ["string", "null"]},
+        "commercial_use": {"type": "string", "enum": ["allowed", "restricted", "unknown"]},
+        "redistributable_audio": {"type": "string", "enum": ["yes", "no", "per_item", "unknown"]},
+        "redistributable_lyrics": {"type": "string", "enum": ["yes", "no", "per_item", "unknown"]},
+        "requires_per_item_license": {"type": "boolean"},
+        "download_policy": {"type": "string", "enum": ["metadata_only", "user_provided_credentials", "public_metadata_no_media", "rights_cleared_only"]},
+        "notes": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "url"],
+        "properties": {
+          "type": {"type": "string", "enum": ["paper", "repository", "huggingface", "dataset_page", "license", "documentation"]},
+          "url": {"type": "string", "minLength": 1},
+          "note": {"type": "string"}
+        }
+      }
+    },
+    "evidence_ids": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"}},
+    "annotations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["granularity", "manual", "fields"],
+      "properties": {
+        "granularity": {"type": "array", "items": {"type": "string", "enum": ["phoneme", "word", "line", "segment", "section", "transcript", "stem"]}},
+        "manual": {"type": "string", "enum": ["yes", "no", "mixed", "unknown"]},
+        "fields": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "annotation_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "label_policy", "fields"],
+      "properties": {
+        "schema_version": {"type": "string", "const": "annotation-v1"},
+        "label_policy": {"type": "string", "enum": ["manual", "mixed", "automatic_no_gold", "weak_supervision"]},
+        "fields": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "double_annotation_fraction": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "adjudication": {"type": "string"}
+      }
+    },
+    "splits": {"type": "object", "additionalProperties": {"type": ["integer", "string", "null"]}},
+    "ingestion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pinning_strategy", "manifest_format", "required_local_files", "hash_fields", "network_policy"],
+      "properties": {
+        "pinning_strategy": {"type": "string"},
+        "manifest_format": {"type": "string", "const": "ingestion-v1"},
+        "required_local_files": {"type": "array", "items": {"type": "string"}},
+        "hash_fields": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "network_policy": {"type": "string", "enum": ["no_network", "metadata_only", "authorized_source_only"]}
+      }
+    },
+    "prohibited_actions": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+  }
+}

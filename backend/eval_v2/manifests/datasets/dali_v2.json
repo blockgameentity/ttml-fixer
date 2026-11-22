@@ -1,0 +1,18 @@
+{
+  "id": "dali_v2",
+  "name": "DALI v2",
+  "version": "v2",
+  "tier": "tier2_public_real_singing",
+  "status": "needs_rights_review",
+  "recommended_use": ["gold_word_timing_eval", "line_timing_eval", "calibration_eval", "out_of_domain_eval"],
+  "data_role": "training_only",
+  "evidence_ids": ["ref-dali"],
+  "limitations": ["CC BY-NC-SA 4.0 is non-commercial and share-alike; verify current terms.", "No media or lyrics are bundled in this repository."],
+  "rights": {"license_summary": "CC BY-NC-SA 4.0 research resource; verify source-item terms.", "license_url": "https://github.com/gabolsgabs/DALI", "commercial_use": "restricted", "redistributable_audio": "no", "redistributable_lyrics": "per_item", "requires_per_item_license": true, "download_policy": "metadata_only", "notes": ["Commercial training requires separate rights analysis."]},
+  "sources": [{"type": "repository", "url": "https://github.com/gabolsgabs/DALI"}, {"type": "documentation", "url": "https://doi.org/10.5334/tismir.30"}],
+  "annotations": {"granularity": ["word", "line", "section"], "manual": "mixed", "fields": ["word_timestamps", "lyrics", "notes", "sections"]},
+  "annotation_contract": {"schema_version": "annotation-v1", "label_policy": "weak_supervision", "fields": ["track_id", "audio_sha256", "annotation_sha256", "word_timestamps", "lyrics", "notes", "sections"], "double_annotation_fraction": null, "adjudication": "do not promote automatically created alignments to gold labels"},
+  "splits": {},
+  "ingestion": {"pinning_strategy": "pin DALI release and preserve license metadata", "manifest_format": "ingestion-v1", "required_local_files": ["manifest.json"], "hash_fields": ["audio_sha256", "annotation_sha256"], "network_policy": "authorized_source_only"},
+  "prohibited_actions": ["Do not redistribute audio.", "Do not use for commercial training without explicit rights clearance."]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "gtsinger",
+  "name": "GTSinger",
+  "version": "documented",
+  "tier": "tier2_public_real_singing",
+  "status": "needs_rights_review",
+  "recommended_use": ["gold_word_timing_eval", "calibration_eval", "source_separation_ablation", "out_of_domain_eval"],
+  "data_role": "development_evaluation",
+  "evidence_ids": ["ref-gtsinger"],
+  "limitations": ["CC BY-NC-SA 4.0 research terms require rights review.", "Phoneme alignment is not equivalent to production lyric display timing."],
+  "rights": {"license_summary": "CC BY-NC-SA 4.0 research dataset; verify release terms.", "license_url": "https://github.com/AaronZ345/GTSinger", "commercial_use": "restricted", "redistributable_audio": "no", "redistributable_lyrics": "per_item", "requires_per_item_license": true, "download_policy": "metadata_only", "notes": ["Use for research evaluation or rights-cleared local copies only."]},
+  "sources": [{"type": "repository", "url": "https://github.com/AaronZ345/GTSinger"}, {"type": "documentation", "url": "https://arxiv.org/abs/2409.13832"}],
+  "annotations": {"granularity": ["phoneme", "word", "segment"], "manual": "yes", "fields": ["phoneme_boundaries", "singer", "language", "singing_technique"]},
+  "annotation_contract": {"schema_version": "annotation-v1", "label_policy": "manual", "fields": ["track_id", "audio_sha256", "annotation_sha256", "phoneme_boundaries", "singer", "language", "singing_technique"], "double_annotation_fraction": null, "adjudication": "validate mapping from phoneme boundaries to display words before scoring lyric timing"},
+  "splits": {},
+  "ingestion": {"pinning_strategy": "pin release and preserve license metadata", "manifest_format": "ingestion-v1", "required_local_files": ["manifest.json"], "hash_fields": ["audio_sha256", "annotation_sha256"], "network_policy": "authorized_source_only"},
+  "prohibited_actions": ["Do not redistribute restricted media.", "Do not treat phoneme labels as display lyrics without mapping validation."]
+}

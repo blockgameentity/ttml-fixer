@@ -1,0 +1,18 @@
+{
+  "id": "italian_arias",
+  "name": "Audio-Lyrics Alignment Dataset for Italian Arias",
+  "version": "documented",
+  "tier": "tier2_public_real_singing",
+  "status": "needs_rights_review",
+  "recommended_use": ["gold_word_timing_eval", "stress_test", "out_of_domain_eval"],
+  "data_role": "gold_evaluation",
+  "evidence_ids": ["ref-italian-arias"],
+  "limitations": ["Small classical-vocal domain with known cross-dataset degradation.", "Rights and access terms must be checked before download."],
+  "rights": {"license_summary": "Access and redistribution terms require per-dataset review.", "license_url": "https://doi.org/10.63317/4cpveetxxtmx", "commercial_use": "unknown", "redistributable_audio": "unknown", "redistributable_lyrics": "unknown", "requires_per_item_license": true, "download_policy": "metadata_only", "notes": ["Use as an out-of-domain stress test, not as a general-population estimate."]},
+  "sources": [{"type": "documentation", "url": "https://doi.org/10.63317/4cpveetxxtmx"}],
+  "annotations": {"granularity": ["word", "line"], "manual": "yes", "fields": ["word_start_ms", "word_end_ms", "language", "aria_metadata"]},
+  "annotation_contract": {"schema_version": "annotation-v1", "label_policy": "manual", "fields": ["track_id", "audio_sha256", "annotation_sha256", "word_start_ms", "word_end_ms", "language", "aria_metadata"], "double_annotation_fraction": null, "adjudication": "retain original labels and document any classical-vocal adjudication"},
+  "splits": {},
+  "ingestion": {"pinning_strategy": "pin release and retain access terms", "manifest_format": "ingestion-v1", "required_local_files": ["manifest.json"], "hash_fields": ["audio_sha256", "annotation_sha256"], "network_policy": "authorized_source_only"},
+  "prohibited_actions": ["Do not commit media or annotations without explicit permission.", "Do not generalize results beyond the documented vocal domain."]
+}

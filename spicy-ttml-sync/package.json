@@ -1,0 +1,19 @@
+{
+  "name": "ttml-sync",
+  "version": "0.1.0",
+  "description": "Auto-sync lyrics for Spicy Lyrics using the TTML Fixer backend.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "node _test_polling.mjs && node _test_settings.mjs && node _test_cache_identity.mjs && node _test_detect_cache_version.mjs && node _test_inject_refresh.mjs && node _test_upstream_puller.mjs",
+    "upstream:pull": "node scripts/pull-spicy-lyrics.mjs",
+    "verify": "npm run build && npm run typecheck && npm test && node _verify_bundle.mjs && node _verify_runtime.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}

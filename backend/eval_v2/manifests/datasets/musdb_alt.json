@@ -1,0 +1,18 @@
+{
+  "id": "musdb_alt",
+  "name": "MUSDB source-separation auxiliary set",
+  "version": "documented",
+  "tier": "training_or_weak_supervision",
+  "status": "needs_rights_review",
+  "recommended_use": ["source_separation_ablation", "out_of_domain_eval", "weak_supervision"],
+  "data_role": "auxiliary_source_separation",
+  "evidence_ids": ["ref-musdb"],
+  "limitations": ["This is an auxiliary music-source benchmark, not a lyric timing gold set.", "Use only for controlled vocal-activity and separation experiments."],
+  "rights": {"license_summary": "Dataset terms vary by release and source; review before use.", "license_url": "https://sigsep.github.io/datasets/musdb.html", "commercial_use": "unknown", "redistributable_audio": "no", "redistributable_lyrics": "unknown", "requires_per_item_license": true, "download_policy": "metadata_only", "notes": ["No lyric labels are assumed."]},
+  "sources": [{"type": "dataset_page", "url": "https://sigsep.github.io/datasets/musdb.html"}],
+  "annotations": {"granularity": ["stem", "segment"], "manual": "mixed", "fields": ["vocal_stem", "accompaniment_stem"]},
+  "annotation_contract": {"schema_version": "annotation-v1", "label_policy": "mixed", "fields": ["track_id", "mix_sha256", "stem_sha256", "vocal_stem", "accompaniment_stem"], "double_annotation_fraction": null, "adjudication": "score source separation independently from lyric timing"},
+  "splits": {},
+  "ingestion": {"pinning_strategy": "pin dataset release and source-item terms", "manifest_format": "ingestion-v1", "required_local_files": ["manifest.json"], "hash_fields": ["mix_sha256", "stem_sha256"], "network_policy": "authorized_source_only"},
+  "prohibited_actions": ["Do not treat this auxiliary set as lyric ground truth.", "Do not redistribute restricted stems."]
+}

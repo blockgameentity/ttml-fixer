@@ -1,0 +1,18 @@
+{
+  "id": "jamendolyrics_plus_plus",
+  "name": "JamendoLyrics++",
+  "version": "documented",
+  "tier": "tier2_public_real_singing",
+  "status": "needs_rights_review",
+  "recommended_use": ["gold_word_timing_eval", "line_timing_eval", "stress_test", "out_of_domain_eval"],
+  "data_role": "gold_evaluation",
+  "evidence_ids": ["ref-jamendolyricspp"],
+  "limitations": ["Rights and cleaned annotation provenance must be checked per release.", "No media or lyrics are bundled in this repository."],
+  "rights": {"license_summary": "Research dataset with rights varying by source item; review before use.", "license_url": "https://github.com/tikick/jamendolyricspp", "commercial_use": "unknown", "redistributable_audio": "per_item", "redistributable_lyrics": "per_item", "requires_per_item_license": true, "download_policy": "metadata_only", "notes": ["Use only user-provided or rights-cleared media."]},
+  "sources": [{"type": "repository", "url": "https://github.com/tikick/jamendolyricspp"}, {"type": "documentation", "url": "https://doi.org/10.1109/ICASSP49660.2025.10888807"}],
+  "annotations": {"granularity": ["word", "line"], "manual": "mixed", "fields": ["word_start_ms", "word_end_ms", "line_boundaries", "language", "cleaning_version"]},
+  "annotation_contract": {"schema_version": "annotation-v1", "label_policy": "mixed", "fields": ["track_id", "audio_sha256", "annotation_sha256", "word_start_ms", "word_end_ms", "line_boundaries", "language", "cleaning_version"], "double_annotation_fraction": null, "adjudication": "retain release annotation version and source-item provenance; do not silently mix test labels"},
+  "splits": {},
+  "ingestion": {"pinning_strategy": "pin release and source-item license metadata", "manifest_format": "ingestion-v1", "required_local_files": ["manifest.json"], "hash_fields": ["audio_sha256", "lyrics_sha256", "annotation_sha256"], "network_policy": "authorized_source_only"},
+  "prohibited_actions": ["Do not commit restricted media or lyrics.", "Do not train commercial models without rights review."]
+}

@@ -1,0 +1,19 @@
+[package]
+name = "ttmlfixer"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "TTML Fixer pipeline provider for limusic (injected by limusic-ttml-sync)"
+publish = false
+
+# Self-contained on purpose: the crate builds standalone (limusic-ttml-sync runs
+# `cargo test` against the overlay) and as a limusic workspace member without
+# inheriting any limusic workspace settings.
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "gzip", "json"] }
+
+[lib]
+name = "ttmlfixer"
+path = "src/lib.rs"

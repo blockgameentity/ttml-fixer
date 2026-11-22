@@ -1,0 +1,14 @@
+# Fresh limusic checkout managed by the Go tool (pull/apply). Never committed.
+limusic-src/
+
+# Go build output.
+bin/
+
+# Machine-readable drift/apply reports. Never committed.
+*-report.json
+
+# Standalone cargo test artifacts for the overlay crate.
+target/
+
+# Standalone-test-only lockfile; limusic builds use the workspace lock.
+overlay/crates/ttmlfixer/Cargo.lock

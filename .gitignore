@@ -1,0 +1,83 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# Node
+node_modules/
+dist/
+.astro/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Models
+models/
+*.bin
+*.safetensors
+*.pth
+
+# ...but backend/src/ttml_fixer/models is a Python package (data models),
+# not weights; the rule above must not swallow it.
+!backend/src/ttml_fixer/models/
+
+# Runtime state, job artifacts, credentials, and local feedback.
+**/state/
+**/spool/
+**/results/
+**/*.sqlite3
+**/*.sqlite3-*
+**/worker-state.json
+**/feedback.jsonl
+
+# Uploads
+uploads/
+tmp/
+
+# Env
+.env
+.env.local
+
+# Browser authentication exports. These files contain reusable session secrets.
+**/youtube-cookies*.txt
+**/cookies*.txt
+
+# Evaluation harness scratch and operator-supplied media. The harness needs a
+# real song plus its lyric text to measure real-singing error, and neither the
+# audio nor the third-party lyric text may be committed or redistributed.
+backend/eval/.cache/
+backend/eval/results.jsonl
+backend/eval/real_song/
+backend/eval_v2/.cache/
+
+# External Spicy Lyrics repo cloned for reference; do not vendor it here.
+spicy-lyrics/
+spicy-ttml-sync/.spicy-lyrics-pull-report.json
+
+# Audio assets never belong in git.
+*.mp3
+*.wav
+*.m4a
+*.flac
+*.ogg
+*.opus
+
+# Backend scratch.
+backend/.sptest/
+backend/dltest*/
+backend/_*.py
+backend/_*.sh
+
+# Plugin build output lives in spicy-ttml-sync/.gitignore (node_modules/).
+backend/nuitka-crash-report.xml

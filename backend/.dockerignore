@@ -1,0 +1,35 @@
+.env
+.env.*
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+build/
+dist/
+*.egg-info/
+
+# Authentication exports and runtime state must never be sent to Docker.
+youtube-cookies*.txt
+cookies*.txt
+**/state/
+**/spool/
+**/results/
+**/*.sqlite3
+**/*.sqlite3-*
+**/worker-state.json
+**/feedback.jsonl
+
+# Models, generated media, tests, evaluation fixtures, and local launchers are not part of the image.
+models/
+*.mp3
+*.wav
+*.m4a
+*.flac
+*.ogg
+*.opus
+eval/
+eval_v2/
+test_*.py
+validate.py
+build_nuitka.*
+run_nuitka.*

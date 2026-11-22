@@ -1,0 +1,18 @@
+{
+  "id": "dali_ground_truth_subset",
+  "name": "DALI ground-truth subset",
+  "version": "project-defined",
+  "tier": "tier3_private_hidden",
+  "status": "candidate",
+  "recommended_use": ["gold_word_timing_eval", "calibration_eval", "stress_test"],
+  "data_role": "private_hidden",
+  "evidence_ids": ["ref-dali"],
+  "limitations": ["Subset membership and annotations must be pinned outside this repository.", "Media remains user-provided or privately mounted."],
+  "rights": {"license_summary": "Inherits rights from each source item; private evaluation only until reviewed.", "license_url": "https://github.com/gabolsgabs/DALI", "commercial_use": "unknown", "redistributable_audio": "no", "redistributable_lyrics": "no", "requires_per_item_license": true, "download_policy": "user_provided_credentials", "notes": ["Manifest is metadata-only and contains no track identifiers beyond local evaluation IDs."]},
+  "sources": [{"type": "repository", "url": "https://github.com/gabolsgabs/DALI"}],
+  "annotations": {"granularity": ["word", "line"], "manual": "mixed", "fields": ["word_start_ms", "word_end_ms", "line_boundaries"]},
+  "annotation_contract": {"schema_version": "annotation-v1", "label_policy": "mixed", "fields": ["track_id", "audio_sha256", "annotation_sha256", "word_start_ms", "word_end_ms", "line_boundaries"], "double_annotation_fraction": null, "adjudication": "keep hidden manifest and annotations outside the repository"},
+  "splits": {"hidden_test": "private"},
+  "ingestion": {"pinning_strategy": "pin a private manifest revision and hashes", "manifest_format": "ingestion-v1", "required_local_files": ["private_manifest.json"], "hash_fields": ["audio_sha256", "annotation_sha256"], "network_policy": "no_network"},
+  "prohibited_actions": ["Do not commit private track identities or media.", "Do not expose hidden test annotations."]
+}

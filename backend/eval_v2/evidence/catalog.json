@@ -1,0 +1,216 @@
+{
+  "schema_version": "evidence-v1",
+  "reviewed_on": "2026-07-31",
+  "entries": [
+    {
+      "id": "repo-results",
+      "kind": "repository",
+      "title": "Historical synthetic benchmark results",
+      "local_paths": ["backend/eval/results.jsonl"],
+      "urls": [],
+      "claim": "Historical synthetic runs are regression evidence, not real-singing ground truth.",
+      "scope": "repository_observation",
+      "limitations": ["Rows are historical and may not describe the current dirty tree."]
+    },
+    {
+      "id": "repo-synth-benchmark",
+      "kind": "repository",
+      "title": "Synthetic exact-boundary benchmark",
+      "local_paths": ["backend/eval/synth_bench.py"],
+      "urls": [],
+      "claim": "The repository has a deterministic synthetic regression detector with exact boundaries.",
+      "scope": "repository_observation",
+      "limitations": ["Synthetic speech is not a substitute for annotated real singing."]
+    },
+    {
+      "id": "repo-splice-eval",
+      "kind": "repository",
+      "title": "Real-song splice invariance evaluation",
+      "local_paths": ["backend/eval/perturb.py", "backend/test_accuracy.py"],
+      "urls": [],
+      "claim": "The repository contains a real-song perturbation and invariance methodology.",
+      "scope": "repository_observation",
+      "limitations": ["The fixture is not a broad gold benchmark."]
+    },
+    {
+      "id": "repo-agreement",
+      "kind": "repository",
+      "title": "Label-free agreement and vocal occupancy checks",
+      "local_paths": ["backend/eval/agree.py"],
+      "urls": [],
+      "claim": "Aligner agreement and vocal occupancy can be used as diagnostics, not as timing truth.",
+      "scope": "repository_observation",
+      "limitations": ["Agreement is not an independent human reference."]
+    },
+    {
+      "id": "repo-line-grouping",
+      "kind": "repository",
+      "title": "Current line grouping and LLM evaluation design",
+      "local_paths": ["backend/eval/llm_value.py", "backend/src/ttml_fixer/services/formatter.py"],
+      "urls": [],
+      "claim": "The current LLM role is constrained line grouping rather than trusted timestamp generation.",
+      "scope": "repository_observation",
+      "limitations": ["This does not establish line-break accuracy on a representative corpus."]
+    },
+    {
+      "id": "ref-dali",
+      "kind": "dataset_and_paper",
+      "title": "DALI: a large Dataset of synchronized Audio, LyrIcs and notes",
+      "urls": ["https://doi.org/10.5334/tismir.30", "https://github.com/gabolsgabs/DALI"],
+      "claim": "DALI is a large synchronized audio and lyrics resource with noisy automatically created alignments.",
+      "scope": "reported_public_source",
+      "rights_note": "The plan records CC BY-NC-SA 4.0 and requires separate source-item rights review.",
+      "limitations": ["Do not treat the full collection as gold test truth."]
+    },
+    {
+      "id": "ref-contrastive-2023",
+      "kind": "paper",
+      "title": "Contrastive Learning-based Audio to Lyrics Alignment for Multiple Languages",
+      "urls": ["https://doi.org/10.1109/ICASSP49357.2023.10096725", "https://arxiv.org/abs/2306.07744"],
+      "claim": "Published contrastive audio-to-lyrics alignment reports sub-0.2-second average absolute error on standard JamendoLyrics.",
+      "scope": "reported_public_source",
+      "limitations": ["The reported metric and split must be reproduced before an apples-to-apples comparison."]
+    },
+    {
+      "id": "ref-jamendo",
+      "kind": "dataset",
+      "title": "JamendoLyrics MultiLang",
+      "urls": ["https://github.com/f90/jamendolyrics", "https://huggingface.co/datasets/jamendolyrics/jamendolyrics"],
+      "claim": "The documented benchmark contains multilingual word starts, ends, and line annotations.",
+      "scope": "reported_public_source",
+      "rights_note": "Licensing is per song and must be retained at item level.",
+      "limitations": ["The older repository is documented as deprecated in favor of the Hugging Face release."]
+    },
+    {
+      "id": "ref-anchor-2021",
+      "kind": "paper",
+      "title": "Low Resource Audio-To-Lyrics Alignment from Polyphonic Music Recordings",
+      "urls": ["https://doi.org/10.1109/ICASSP39728.2021.9414395"],
+      "claim": "Anchor spotting, segmentation, and a second alignment pass are useful architecture evidence for long lyrics.",
+      "scope": "reported_public_source",
+      "limitations": ["Evidence is supportive architecture guidance, not a result on this repository."]
+    },
+    {
+      "id": "ref-sharma-2019",
+      "kind": "paper",
+      "title": "Acoustic Modeling for Automatic Lyrics-to-Audio Alignment",
+      "urls": ["https://doi.org/10.21437/Interspeech.2019-1520", "https://arxiv.org/abs/1906.10369"],
+      "claim": "Music-informed features and singing-domain adaptation can help alignment around long musical interludes.",
+      "scope": "reported_public_source",
+      "limitations": ["Reported improvements require reproduction under matching data and metrics."]
+    },
+    {
+      "id": "ref-gupta-2020",
+      "kind": "paper",
+      "title": "Automatic Lyrics Alignment and Transcription in Polyphonic Music",
+      "urls": ["https://doi.org/10.1109/ICASSP40776.2020.9054567", "https://arxiv.org/abs/1909.10200"],
+      "claim": "Background music and genre context can contribute useful acoustic-modeling evidence.",
+      "scope": "reported_public_source",
+      "limitations": ["This is not evidence that separation or accompaniment always improves this system."]
+    },
+    {
+      "id": "ref-multilingual-2020",
+      "kind": "paper_and_code",
+      "title": "Multilingual lyrics-to-audio alignment",
+      "urls": ["https://doi.org/10.5281/zenodo.4245483", "https://github.com/deezer/MultilingualLyricsToAudioAlignment"],
+      "claim": "Universal phoneme representations and multilingual data can improve low-resource generalization.",
+      "scope": "reported_public_source",
+      "limitations": ["Language-specific behavior needs slice-level evaluation."]
+    },
+    {
+      "id": "ref-whisperx",
+      "kind": "paper",
+      "title": "WhisperX: Time-Accurate Speech Transcription of Long-Form Audio",
+      "urls": ["https://doi.org/10.21437/Interspeech.2023-78", "https://arxiv.org/abs/2303.00747"],
+      "claim": "VAD segmentation plus phoneme forced alignment is useful supporting evidence for long-form speech architecture.",
+      "scope": "reported_public_source",
+      "limitations": ["Speech benchmark results are not direct singing accuracy evidence."]
+    },
+    {
+      "id": "ref-gtsinger",
+      "kind": "dataset_and_paper",
+      "title": "GTSinger",
+      "urls": ["https://arxiv.org/abs/2409.13832", "https://github.com/AaronZ345/GTSinger"],
+      "claim": "GTSinger provides singing-specific phoneme-to-audio alignment and technique metadata.",
+      "scope": "reported_public_source",
+      "rights_note": "The plan records CC BY-NC-SA 4.0 and treats it as a research resource pending rights review.",
+      "limitations": ["Solo studio singing differs from mastered polyphonic music and display timing."]
+    },
+    {
+      "id": "ref-jam-alt",
+      "kind": "dataset_and_paper",
+      "title": "Lyrics Transcription for Humans: A Readability-Aware Benchmark",
+      "urls": ["https://arxiv.org/abs/2408.06370"],
+      "claim": "Jam-ALT contributes readability, punctuation, line-break, section, and backing-vocal evaluation concepts.",
+      "scope": "reported_public_source",
+      "limitations": ["Readability labels are not automatically acoustic timing ground truth."]
+    },
+    {
+      "id": "ref-musdb",
+      "kind": "dataset",
+      "title": "MUSDB source-separation benchmark",
+      "urls": ["https://sigsep.github.io/datasets/musdb.html"],
+      "claim": "MUSDB provides an auxiliary source-separation benchmark with mixture and stem structure.",
+      "scope": "reported_public_source",
+      "rights_note": "Release and source-item terms must be reviewed before media use.",
+      "limitations": ["It is not a lyric timing gold set."]
+    },
+    {
+      "id": "ref-separation-2025",
+      "kind": "paper",
+      "title": "Exploiting Music Source Separation for Automatic Lyrics Transcription with Whisper",
+      "urls": ["https://arxiv.org/abs/2506.15514"],
+      "claim": "Separation effects depend on how the separated signal is used, supporting adaptive ablation.",
+      "scope": "reported_public_source",
+      "limitations": ["The result does not justify blindly enabling a separated stem."]
+    },
+    {
+      "id": "ref-jamendolyricspp",
+      "kind": "dataset_and_paper",
+      "title": "Contrastive Lyrics Alignment with a Timestamp-Informed Loss",
+      "urls": ["https://doi.org/10.1109/ICASSP49660.2025.10888807", "https://github.com/tikick/jamendolyricspp"],
+      "claim": "JamendoLyrics++ and timestamp-informed contrastive alignment provide a newer public benchmark direction.",
+      "scope": "reported_public_source",
+      "limitations": ["Release contents, cleaned labels, and source-item rights must be pinned at ingestion."]
+    },
+    {
+      "id": "ref-italian-arias",
+      "kind": "dataset_and_paper",
+      "title": "Audio-Lyrics Alignment Dataset for Italian Arias",
+      "urls": ["https://doi.org/10.63317/4cpveetxxtmx"],
+      "claim": "Italian Arias is a small out-of-domain classical vocal benchmark with word timestamps.",
+      "scope": "reported_public_source",
+      "limitations": ["Access and redistribution terms require per-dataset review."]
+    },
+    {
+      "id": "ref-lrclib",
+      "kind": "provider",
+      "title": "LRCLIB project and public API",
+      "urls": ["https://github.com/tranxuanthang/lrclib", "https://lrclib.net"],
+      "claim": "LRCLIB can provide track metadata, plain lyrics, and line-synchronized lyrics for candidate retrieval.",
+      "scope": "public_provider_documentation",
+      "rights_note": "Returned lyric content must retain provider terms and provenance.",
+      "limitations": ["Line timing is a soft anchor, not ground truth."]
+    },
+    {
+      "id": "ref-musixmatch",
+      "kind": "provider_policy",
+      "title": "Musixmatch Pro API and terms",
+      "urls": ["https://developer.musixmatch.com/documentation", "https://developer.musixmatch.com/terms"],
+      "claim": "Musixmatch integration requires approved access, attribution, and contract-compliant retention.",
+      "scope": "public_provider_documentation",
+      "rights_note": "No scraping or undocumented endpoint use.",
+      "limitations": ["Commercial and training permissions depend on the project contract."]
+    },
+    {
+      "id": "ref-spotify-policy",
+      "kind": "platform_policy",
+      "title": "Spotify Web API deprecations and developer policy",
+      "urls": ["https://developer.spotify.com/documentation/web-api/reference/get-audio-features", "https://developer.spotify.com/documentation/web-api/reference/get-audio-analysis", "https://developer.spotify.com/policy"],
+      "claim": "Spotify platform restrictions and deprecations require identity-only handling and exclusion from ML inputs pending legal review.",
+      "scope": "public_platform_policy",
+      "rights_note": "Published terms control and must be rechecked before implementation or release.",
+      "limitations": ["This catalog is technical guidance, not legal advice."]
+    }
+  ]
+}

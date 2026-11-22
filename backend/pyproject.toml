@@ -1,0 +1,102 @@
+[project]
+name = "ttml-fixer"
+version = "0.1.0"
+description = "TTML lyric synchronization service using ML models"
+requires-python = ">=3.10"
+license = { text = "AGPL-3.0-only" }
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "python-multipart>=0.0.12",
+    "torch==2.11.0",
+    "torchaudio==2.11.0",
+    "transformers>=4.46.0",
+    "librosa>=0.10.0",
+    "soundfile>=0.12.0",
+    "accelerate>=1.0.0",
+    "compressed-tensors>=0.15.0",
+    "pydantic>=2.0.0",
+    "aiofiles>=24.0.0",
+    "qwen-asr>=0.0.6",
+    "huggingface-hub>=0.24.0",
+    "av>=17.1.0",
+    "python-dotenv>=1.0.0",
+    "yt-dlp[default,deno]>=2026.7.4",
+    "ffwrapy>=1.1.0",
+    "ffmpeg-downloader>=0.5.2",
+    "xgboost-cpu>=2.1.0",
+]
+
+[project.scripts]
+ttml-fixer-admin = "ttml_fixer.admin:main"
+ttml-fixer-worker = "ttml_fixer.worker:main"
+ttml-fixer-selftest = "ttml_fixer.selftest:main"
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+# CPU-only PyTorch: the default Linux wheels pull ~25 GB of CUDA libraries, and
+# the homelab-cpu profile never uses them (no supported GPU, insufficient VRAM).
+# The explicit index keeps every other dependency on PyPI.
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchaudio = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.0",
+    "pytest>=8.0.0",
+    "ruff>=0.14.0",
+]
+nuitka = [
+    "nuitka>=2.7",
+]
+
+# The evaluation harness scripts under eval/ and eval_v2/ import their sibling
+# modules directly, which only resolves at runtime because Python puts the
+# script directory on sys.path. Declaring both roots lets static analysis
+# resolve those imports too.
+[tool.pyright]
+extraPaths = ["eval", "eval_v2"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = [
+    "eval",
+    "eval_v2",
+    "dist",
+    "src/ttml_fixer.egg-info",
+]
+
+[tool.ruff.lint]
+# Defect-focused gate: real errors, import hygiene, and the bugbear checks that
+# catch mutable defaults, missing ``strict=`` on zip, and similar traps.
+# Formatting-only families (multi-statement lines, line length) are out so the
+# gate stays about correctness rather than style churn.
+select = ["E4", "E7", "E9", "F", "I", "W", "B", "C4"]
+ignore = [
+    "E501",
+    # Dense one-statement-per-line scoring clauses are an intentional style in
+    # the candidate ranker; splitting them is churn, not a defect.
+    "E701",
+    "E702",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# ``main.py`` resolves configuration before importing service modules (the API
+# import graph must stay model-stack free in worker mode), and the FastAPI
+# route module uses ``File(...)``/``Query(...)`` defaults by design.
+"src/ttml_fixer/main.py" = ["E402"]
+"src/ttml_fixer/routes/__init__.py" = ["B008"]
+# Test and harness modules deliberately import module sources under test after
+# installing fixtures, and use bare ``assert``.
+"test_*.py" = ["E402", "E401", "B011"]
+"test_support/*.py" = ["E402", "B011"]
+# Legacy manual validation script: dense one-liners by design.
+"validate.py" = ["E401", "E402", "E702"]
