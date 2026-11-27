@@ -1,5 +1,5 @@
 {
-  description = "TTML fixer image build and NixOS service (enqueue-only API + inference worker)";
+  description = "TTML fixer: backend image build and NixOS service, plus limusic built with the TTML lyrics integration";
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
   outputs = { self, nixpkgs }: let
     systems = [ "x86_64-linux" ];
@@ -36,6 +36,52 @@
         '';
       };
     in { default = { type = "app"; program = "${build}/bin/build-ttml-fixer-image"; }; });
+
+    # limusic (Tauri YouTube Music player) with the TTML Fixer integration.
+    # Built from source: pinned upstream rev + our overlay/hooks (see
+    # limusic-ttml-sync/). Hashes live in limusic-ttml-sync/nix/hashes.json.
+    packages = each (system: let
+      pkgs = nixpkgs.legacyPackages.${system};
+      limusic = pkgs.callPackage ./limusic-ttml-sync/nix/package.nix { };
+    in {
+      limusic-ttml = limusic;
+      # The integration tool (pull/apply/verify) and the patched source tree,
+      # for inspection: nix build .#limusic-ttml-src && ls result
+      limusic-ttml-sync = limusic.syncTool;
+      limusic-ttml-src = limusic.patchedSrc;
+    });
+
+    # Cheap, compile-free drift check: fails if any hook anchor no longer
+    # matches the pinned upstream revision.
+    checks = each (system: {
+      limusic-ttml-patch = self.packages.${system}.limusic-ttml-src;
+    });
+
+    overlays.limusic = final: _prev: {
+      limusic-ttml = final.callPackage ./limusic-ttml-sync/nix/package.nix { };
+    };
+
+    nixosModules.limusic = { config, lib, pkgs, ... }: let
+      cfg = config.programs.limusic;
+    in {
+      options.programs.limusic = {
+        enable = lib.mkEnableOption "limusic, the YouTube Music player, built with the TTML Fixer word-level lyrics integration";
+        package = lib.mkOption {
+          type = lib.types.package;
+          default = self.packages.${pkgs.stdenv.hostPlatform.system}.limusic-ttml;
+          defaultText = lib.literalExpression "inputs.ttml.packages.\${system}.limusic-ttml";
+          description = ''
+            The limusic build to install. The default is built from the revision
+            pinned in limusic-ttml-sync/patches/manifest.json with the
+            integration applied. Point the app's TTML Fixer backend URL at your
+            services.ttmlFixer deployment in Settings (default http://127.0.0.1:8000).
+          '';
+        };
+      };
+      config = lib.mkIf cfg.enable {
+        environment.systemPackages = [ cfg.package ];
+      };
+    };
 
     nixosModules.default = { config, lib, ... }: let
       cfg = config.services.ttmlFixer;

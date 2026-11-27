@@ -1,11 +1,11 @@
 // TTML Fixer integration (injected by limusic-ttml-sync; not upstream code).
 //
-// Invoke wrappers for the `ttml_fixer_*` commands and the lyrics-ready watcher
-// used by LyricsView. The overlay never touches upstream locale files; its
-// English strings live in `TtmlFixerSettings.svelte`.
+// Invoke wrappers for the `ttml_fixer_*` commands. Finished pipeline results reach
+// the lyrics views through limusic's own `lyrics-updated` event, so there is no
+// watcher here. The settings panel's English strings live in
+// `TtmlFixerSettings.svelte` (upstream's locale files are only touched for the
+// one Lyrics Sources blurb, see patches/manifest.json).
 import { invoke } from '@tauri-apps/api/core';
-import { listen } from '@tauri-apps/api/event';
-import type { Lyrics } from './api';
 
 /** One managed model's download state, as `/api/models/status` reports it. */
 export interface TtmlFixerModelState {
@@ -23,6 +23,8 @@ export interface TtmlFixerStatus {
 	models: { models?: TtmlFixerModelState[]; error?: string };
 	/** Video ids with a pipeline job in flight. */
 	running: string[];
+	/** The TTML Fixer source is switched on in Settings > Lyrics Sources. */
+	sourceEnabled: boolean;
 }
 
 /** Backend reachability, model state, and in-flight jobs. */
@@ -36,23 +38,3 @@ export const ttmlFixerRunNow = (args: {
 	album?: string;
 	duration?: number;
 }) => invoke<void>('ttml_fixer_run_now', args);
-
-/**
- * Watch for pipeline results landing in the lyrics cache (the Rust side emits
- * `ttml-fixer-lyrics-ready` with `{ videoId, lyrics }`). Returns a cleanup
- * function; safe to call from a Svelte `$effect` teardown.
- */
-export function watchTtmlFixer(cb: (videoId: string, lyrics: Lyrics) => void): () => void {
-	let stopped = false;
-	let unlisten: (() => void) | undefined;
-	listen<{ videoId: string; lyrics: Lyrics }>('ttml-fixer-lyrics-ready', (e) =>
-		cb(e.payload.videoId, e.payload.lyrics)
-	).then((u) => {
-		if (stopped) u();
-		else unlisten = u;
-	});
-	return () => {
-		stopped = true;
-		unlisten?.();
-	};
-}

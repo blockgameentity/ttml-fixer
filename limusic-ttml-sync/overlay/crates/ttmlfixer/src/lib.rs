@@ -13,16 +13,21 @@
 //! * [`convert`] — backend results mapped to the exact `Lyrics` JSON shape
 //!   limusic's `src-tauri/src/lyrics.rs` deserializes.
 //! * [`policy`] — when the auto-sync pipeline should run (missing, plain, or
-//!   line-level lyrics) and in which mode (transcribe, align, refine).
+//!   line-level lyrics), in which mode (transcribe, align, refine), and whether
+//!   a finished result may replace what the cache holds now.
+//! * [`jobs`] — one pipeline job per song at a time, with a retry cooldown
+//!   after a failure.
 
 pub mod client;
 pub mod convert;
+pub mod jobs;
 pub mod policy;
 pub mod ttml;
 
 pub use client::{BackendClient, RecStatus, Sentence, SubmitBody, WireResult, WireWord};
 pub use convert::{lines_to_lyrics_json, wire_to_lyrics_json};
-pub use policy::{decide, force_mode, AutoMode, CurrentLyrics, Mode};
+pub use jobs::{JobTracker, Refused, RETRY_AFTER};
+pub use policy::{decide, force_mode, may_store, AutoMode, CurrentLyrics, Mode};
 pub use ttml::{parse_ttml, Line, Word};
 
 /// Default TTML Fixer backend address.

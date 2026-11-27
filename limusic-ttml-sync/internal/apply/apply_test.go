@@ -194,3 +194,42 @@ func TestCopyOverlay(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestMarkerCollisionsCatchesAMarkerUpstreamAlreadyContains(t *testing.T) {
+	m := Manifest{Hooks: []Hook{{
+		File: "lyrics.rs",
+		Ops: []Op{
+			// Upstream later grew the same list length itself: the marker is now
+			// part of pristine text and would mask the missing edit.
+			{Op: "replace", Anchor: "[&str; 9]", Text: "[&str; 9]", Marker: "PROVIDERS: [&str; 9]"},
+			{Op: "insert-after", Anchor: "a\n", Text: "b\n", Marker: "injected-b"},
+		},
+	}}}
+	pristine := func(file string) (string, error) {
+		if file != "lyrics.rs" {
+			t.Fatalf("unexpected file %q", file)
+		}
+		return "pub const PROVIDERS: [&str; 9] = [];\na\n", nil
+	}
+	got := MarkerCollisions(m, pristine)
+	if len(got) != 1 || got[0].Status != "drift" || !strings.Contains(got[0].Detail, "PROVIDERS: [&str; 9]") {
+		t.Fatalf("want exactly the PROVIDERS marker flagged, got %+v", got)
+	}
+}
+
+func TestMarkerCollisionsIgnoresMissingFilesAndCRLF(t *testing.T) {
+	m := Manifest{Hooks: []Hook{
+		{File: "new.rs", Ops: []Op{{Op: "replace", Anchor: "x", Text: "y", Marker: "y"}}},
+		{File: "old.rs", Ops: []Op{{Op: "replace", Anchor: "x", Text: "y", Marker: "one\ntwo"}}},
+	}}
+	pristine := func(file string) (string, error) {
+		if file == "new.rs" {
+			return "", os.ErrNotExist
+		}
+		return "one\r\ntwo\r\n", nil
+	}
+	got := MarkerCollisions(m, pristine)
+	if len(got) != 1 || got[0].File != "old.rs" {
+		t.Fatalf("want only old.rs flagged (CRLF-normalized), got %+v", got)
+	}
+}

@@ -96,3 +96,29 @@ so no CUDA/triton packages are installed: the built image is **8.5 GB** (was ~28
 default CUDA wheels) and `torch.__version__ == "2.11.0+cpu"`, `torch.version.cuda is None`,
 `torch.cuda.is_available() is False`, with CPU matmul verified. Re-resolve with
 `uv lock --upgrade-package torch --upgrade-package torchaudio` after changing that pin.
+
+## limusic with the TTML lyrics integration
+
+The same flake builds [limusic](https://github.com/SimoHypers/limusic) from source with the
+`limusic-ttml-sync/` integration applied (word-level lyrics from this backend, auto-sync,
+a Settings panel). Details and the maintenance workflow are in
+[`limusic-ttml-sync/README.md`](limusic-ttml-sync/README.md); the short version:
+
+```nix
+inputs.ttml.url = "github:blockgameentity/ttml-fixer";
+
+imports = [ inputs.ttml.nixosModules.limusic ];
+programs.limusic.enable = true;
+```
+
+or `nix run .#limusic-ttml`, `packages.<system>.limusic-ttml`, or the overlay
+`overlays.limusic` (adds `pkgs.limusic-ttml`). Unlike the backend image above this **is** a
+Nix build: the upstream revision pinned in `limusic-ttml-sync/patches/manifest.json` is
+fetched by hash, the integration is applied by the repository's own Go tool inside a
+derivation (a moved anchor fails the build), and the Cargo and pnpm dependencies are
+fixed-output fetched (`limusic-ttml-sync/nix/hashes.json`). `nix flake check` includes a
+compile-free `limusic-ttml-patch` check that the hooks still apply to the pinned revision.
+
+Point the app's Settings → TTML Fixer backend URL at `services.ttmlFixer` (default
+`http://127.0.0.1:8000`, matching the module's default port; a public instance also needs
+its API token there).

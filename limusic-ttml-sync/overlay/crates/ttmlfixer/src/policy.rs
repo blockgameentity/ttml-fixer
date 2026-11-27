@@ -73,6 +73,21 @@ pub fn decide(current: Option<&CurrentLyrics>, auto: AutoMode) -> Option<Mode> {
     Some(Mode::Transcribe)
 }
 
+/// Whether a finished job's result may be written into the lyrics cache.
+///
+/// `current` is what the cache holds *now*, re-read after the job finished: the
+/// song's lyrics can change while a pipeline job runs for minutes. A source the
+/// user picked or nudged by hand is never replaced, not even by a manual run.
+/// An automatic job also yields to word-timed (or instrumental) lyrics that
+/// arrived meanwhile; a manual "run now" is an explicit request and replaces them.
+pub fn may_store(current: Option<&CurrentLyrics>, manual: bool) -> bool {
+    match current {
+        None => true,
+        Some(c) if c.pinned => false,
+        Some(c) => manual || !(c.word_synced || c.instrumental),
+    }
+}
+
 /// The mode for a manual "run now", which always does *something*.
 pub fn force_mode(current: Option<&CurrentLyrics>) -> Mode {
     match current {
@@ -158,6 +173,37 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(force_mode(Some(&line_level)), Mode::Refine);
+    }
+
+    #[test]
+    fn stores_over_nothing_and_plain_lyrics() {
+        assert!(may_store(None, false));
+        let plain = CurrentLyrics { has_text: true, ..Default::default() };
+        assert!(may_store(Some(&plain), false));
+        let lines = CurrentLyrics { has_text: true, synced: true, ..Default::default() };
+        assert!(may_store(Some(&lines), false));
+    }
+
+    #[test]
+    fn never_replaces_a_hand_picked_source() {
+        let pinned = CurrentLyrics { pinned: true, has_text: true, ..Default::default() };
+        assert!(!may_store(Some(&pinned), false));
+        assert!(!may_store(Some(&pinned), true));
+    }
+
+    #[test]
+    fn automatic_jobs_yield_to_word_timed_lyrics_but_manual_runs_do_not() {
+        let words = CurrentLyrics {
+            word_synced: true,
+            synced: true,
+            has_text: true,
+            ..Default::default()
+        };
+        assert!(!may_store(Some(&words), false));
+        assert!(may_store(Some(&words), true));
+        let instrumental = CurrentLyrics { instrumental: true, ..Default::default() };
+        assert!(!may_store(Some(&instrumental), false));
+        assert!(may_store(Some(&instrumental), true));
     }
 
     #[test]

@@ -8,34 +8,54 @@
 //! * [`maybe_autosync`] — policy hook called after every `get_lyrics`: when the
 //!   song's lyrics are missing, plain, or only line-timed (and the user has not
 //!   pinned a source by hand), submits a pipeline job in the background. When
-//!   it completes, the result is written into the lyrics cache and a
-//!   [`LYRICS_READY_EVENT`] event tells the UI to re-render.
+//!   it completes, the result is written into the lyrics cache and limusic's
+//!   own `lyrics-updated` event tells every lyrics view (the tab, the line
+//!   under the cover, the mini player) to ask again and re-render.
 //!
 //! Plus the two `ttml_fixer_*` commands behind the settings panel.
+//!
+//! Safety rules, all enforced here rather than in the UI:
+//!
+//! * a source picked or nudged by hand is never replaced (the cache row is
+//!   re-read when the job finishes, since the user can act while it runs);
+//! * one job per song at a time, and a failed song waits before an automatic
+//!   retry (`ttmlfixer::JobTracker`), so a dead backend is not hammered on
+//!   every song change or `lyrics-updated`;
+//! * switching the "TTML Fixer" source off in Settings > Lyrics Sources also
+//!   switches auto-sync off;
+//! * a music video that YouTube pairs with a song shows the *song's* lyrics
+//!   moved onto the video's timing (`lyrics.rs::on_video`), so a job keyed by
+//!   the video id would be wasted: those are skipped and run on the song.
 
-use std::collections::HashSet;
-use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::sync::{Arc, LazyLock, Mutex};
+use std::time::{Duration, Instant};
 
 use serde_json::json;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
-use ttmlfixer::{AutoMode, BackendClient, CurrentLyrics, Mode, RecStatus, Sentence, SubmitBody};
+use ttmlfixer::{
+    AutoMode, BackendClient, CurrentLyrics, JobTracker, Mode, RecStatus, Refused, Sentence,
+    SubmitBody,
+};
 
 use crate::lyrics::{Lyrics, LyricsRequest};
 use crate::state::AppState;
 
-/// Emitted with `{ videoId, lyrics }` when a pipeline job finishes and the
-/// lyrics cache has been updated. The UI refetches/replaces the visible lyrics.
-pub const LYRICS_READY_EVENT: &str = "ttml-fixer-lyrics-ready";
+/// limusic's own "this song's cached lyrics changed" event (payload: the video
+/// id). Reusing it keeps every lyrics view in step without patching any of them.
+const LYRICS_UPDATED_EVENT: &str = "lyrics-updated";
 
 /// Poll cadence and patience for one pipeline job (download + ASR + alignment).
 const POLL_EVERY: Duration = Duration::from_secs(3);
 const MAX_POLLS: u32 = 400; // ~20 minutes
 const MAX_CONSECUTIVE_ERRORS: u32 = 20; // ~1 minute of failing polls
 
-/// Video ids with a pipeline job in flight in this process.
-static RUNNING: Mutex<Option<HashSet<String>>> = Mutex::new(None);
+/// Jobs in flight and recent failures in this process.
+static JOBS: LazyLock<Mutex<JobTracker>> = LazyLock::new(|| Mutex::new(JobTracker::new()));
+
+fn jobs() -> std::sync::MutexGuard<'static, JobTracker> {
+    JOBS.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
 
 /// Everything the background job needs about the song, snapshotted before the
 /// command hands its request off to the lyrics chain.
@@ -45,7 +65,8 @@ pub struct RequestSnapshot {
     pub artists: String,
     pub album: Option<String>,
     pub duration: Option<f64>,
-    /// The call came from the source picker's preview: never start jobs for it.
+    /// The call was not for the song's own lyrics (a source preview from the
+    /// picker, or a title typed there): never start jobs for it.
     pub preview: bool,
 }
 
@@ -63,9 +84,14 @@ fn backend_url(state: &AppState) -> String {
 
 /// The configured bearer token, for a backend in public-instance mode.
 fn backend_token(state: &AppState) -> Option<String> {
-    setting(state, "ttml_fixer_token")
-        .map(|s| s.trim().to_owned())
-        .filter(|s| !s.is_empty())
+    setting(state, "ttml_fixer_token").map(|s| s.trim().to_owned()).filter(|s| !s.is_empty())
+}
+
+/// The "TTML Fixer" source is switched on in Settings > Lyrics Sources.
+fn source_enabled(state: &AppState) -> bool {
+    crate::lyrics::provider_order(setting(state, "lyrics_providers").as_deref())
+        .iter()
+        .any(|(id, on)| *id == ttmlfixer::PROVIDER_ID && *on)
 }
 
 /// Reduce what limusic currently shows to what the policy needs.
@@ -75,22 +101,14 @@ fn current_snapshot(lyrics: Option<&Lyrics>) -> CurrentLyrics {
         pinned: l.pinned,
         instrumental: l.instrumental,
         synced: l.synced,
-        word_synced: l
-            .lines
-            .iter()
-            .any(|line| line.words.as_ref().is_some_and(|w| !w.is_empty())),
+        word_synced: l.lines.iter().any(|line| line.words.as_ref().is_some_and(|w| !w.is_empty())),
         has_text: l.lines.iter().any(|line| !line.text.trim().is_empty()),
     }
 }
 
 /// Plain text of the current lyrics (align-mode input).
 fn plain_text(lyrics: &Lyrics) -> String {
-    lyrics
-        .lines
-        .iter()
-        .map(|line| line.text.as_str())
-        .collect::<Vec<_>>()
-        .join("\n")
+    lyrics.lines.iter().map(|line| line.text.as_str()).collect::<Vec<_>>().join("\n")
 }
 
 /// Line-level timings of the current lyrics (refine-mode input).
@@ -106,23 +124,12 @@ fn sentences_from(lyrics: &Lyrics) -> Vec<Sentence> {
         .collect()
 }
 
+/// The cached row for a song (a cached "no lyrics" verdict reads as `None`).
 fn load_cached(db: &crate::db::Db, video_id: &str) -> Option<Lyrics> {
     let Some(Some(json)) = db.get_lyrics(video_id, crate::db::now_secs(), i64::MAX) else {
         return None;
     };
     serde_json::from_str(&json).ok()
-}
-
-fn mark_running(video_id: &str) -> bool {
-    let mut guard = RUNNING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    guard.get_or_insert_with(HashSet::new).insert(video_id.to_owned())
-}
-
-fn unmark_running(video_id: &str) {
-    let mut guard = RUNNING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    if let Some(set) = guard.as_mut() {
-        set.remove(video_id);
-    }
 }
 
 /// The `ttmlfixer` provider arm (see `lyrics.rs::ask`): the latest completed
@@ -143,42 +150,66 @@ pub async fn ask(state: &AppState, req: &LyricsRequest) -> Result<Option<Lyrics>
 
 /// Policy hook for `commands::get_lyrics`: start a pipeline job for this song
 /// when its lyrics deserve it and none is running yet. Never blocks the
-/// command; the result arrives via [`LYRICS_READY_EVENT`] later.
+/// command; the result arrives via `lyrics-updated` later.
 pub fn maybe_autosync(state: &AppState, snap: RequestSnapshot, current: Option<&Lyrics>) {
-    if snap.preview || crate::local::is_local_song(&snap.video_id) {
+    if snap.preview || crate::local::is_local_song(&snap.video_id) || !source_enabled(state) {
         return;
     }
     let auto = AutoMode::parse(&setting(state, "ttml_fixer_auto").unwrap_or_default());
     let Some(mode) = ttmlfixer::decide(Some(&current_snapshot(current)), auto) else {
         return;
     };
-    spawn_job(state, snap, current.cloned(), mode);
+    // Refused = already running, or cooling down after a failure: both are fine.
+    let _ = spawn_job(state, snap, current.cloned(), mode, false);
 }
 
-fn spawn_job(state: &AppState, snap: RequestSnapshot, current: Option<Lyrics>, mode: Mode) {
-    if !mark_running(&snap.video_id) {
-        return; // one job per song at a time
-    }
+/// Claim the song and run the job in the background. `manual` marks an
+/// explicit "run now": it skips the failure cooldown and may replace
+/// word-timed lyrics (never a hand-picked source).
+fn spawn_job(
+    state: &AppState,
+    snap: RequestSnapshot,
+    current: Option<Lyrics>,
+    mode: Mode,
+    manual: bool,
+) -> Result<(), Refused> {
+    jobs().try_start(&snap.video_id, Instant::now(), manual)?;
     let db = state.db.clone();
     let app: AppHandle = state.app.clone();
     let base = backend_url(state);
     let token = backend_token(state);
-    let video_id = snap.video_id.clone();
     tauri::async_runtime::spawn(async move {
-        match run_job(&base, token.as_deref(), &snap, current.as_ref(), mode).await {
-            Ok(Some(lyrics)) => {
-                if let Ok(json) = serde_json::to_string(&lyrics) {
-                    db.put_lyrics(&video_id, Some(&json), crate::db::now_secs());
+        let video_id = snap.video_id.clone();
+        let mut failed = false;
+        if app.state::<Arc<AppState>>().video_twin(&video_id).await.is_some() {
+            tracing::debug!(video_id = %video_id, "ttml-fixer: music video, left to its song");
+        } else {
+            match run_job(&base, token.as_deref(), &snap, current.as_ref(), mode).await {
+                Ok(Some(lyrics)) => store_result(&db, &app, &video_id, lyrics, manual),
+                Ok(None) => {}
+                Err(e) => {
+                    failed = true;
+                    tracing::debug!(video_id = %video_id, error = %e, "ttml-fixer job failed");
                 }
-                let _ = app.emit(LYRICS_READY_EVENT, json!({ "videoId": video_id, "lyrics": lyrics }));
-            }
-            Ok(None) => {}
-            Err(e) => {
-                tracing::debug!(video_id = %video_id, error = %e, "ttml-fixer job failed")
             }
         }
-        unmark_running(&video_id);
+        jobs().finish(&video_id, failed, Instant::now());
     });
+    Ok(())
+}
+
+/// Write a finished result into the lyrics cache and tell the views, unless
+/// the cache moved on while the job ran (see [`ttmlfixer::may_store`]).
+fn store_result(db: &crate::db::Db, app: &AppHandle, video_id: &str, lyrics: Lyrics, manual: bool) {
+    let now = load_cached(db, video_id);
+    // No cached row reads as a default snapshot: unpinned, nothing timed.
+    if !ttmlfixer::may_store(Some(&current_snapshot(now.as_ref())), manual) {
+        tracing::debug!(video_id = %video_id, "ttml-fixer: result dropped, lyrics changed meanwhile");
+        return;
+    }
+    let Ok(json) = serde_json::to_string(&lyrics) else { return };
+    db.put_lyrics(video_id, Some(&json), crate::db::now_secs());
+    let _ = app.emit(LYRICS_UPDATED_EVENT, video_id);
 }
 
 /// Submit one pipeline job and wait it out. Returns the finished lyrics.
@@ -245,15 +276,12 @@ pub async fn ttml_fixer_status(
     } else {
         json!({ "error": "backend unreachable" })
     };
-    let running = {
-        let guard = RUNNING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-        guard.as_ref().map(|s| s.iter().cloned().collect::<Vec<_>>()).unwrap_or_default()
-    };
     Ok(json!({
         "backend": base,
         "reachable": reachable,
         "models": models,
-        "running": running,
+        "running": jobs().running(),
+        "sourceEnabled": source_enabled(&state),
     }))
 }
 
@@ -271,9 +299,16 @@ pub async fn ttml_fixer_run_now(
     if crate::local::is_local_song(&video_id) {
         return Err("local songs are not supported by the pipeline yet".to_owned());
     }
+    if state.video_twin(&video_id).await.is_some() {
+        return Err(
+            "this is a music video paired with a song: its lyrics are the song's, so run the \
+             pipeline on the song version"
+                .to_owned(),
+        );
+    }
     let snap = RequestSnapshot { video_id, title, artists, album, duration, preview: false };
     let current = load_cached(&state.db, &snap.video_id);
     let mode = ttmlfixer::force_mode(Some(&current_snapshot(current.as_ref())));
-    spawn_job(&state, snap, current, mode);
-    Ok(())
+    spawn_job(&state, snap, current, mode, true)
+        .map_err(|_| "a pipeline job is already running for this song".to_owned())
 }

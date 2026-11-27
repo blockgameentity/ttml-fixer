@@ -163,6 +163,14 @@ func runIn(dir, name string, args ...string) (string, error) {
 	return string(out), err
 }
 
+// pristineFrom reads a file as the pinned upstream revision has it, ignoring any
+// edits apply made to the working tree.
+func pristineFrom(dir, pin string) func(string) (string, error) {
+	return func(file string) (string, error) {
+		return run("git", "-C", dir, "show", pin+":"+file)
+	}
+}
+
 func runPull(args []string) error {
 	fs := flag.NewFlagSet("pull", flag.ExitOnError)
 	dir := fs.String("dir", "limusic-src", "limusic checkout directory")
@@ -213,6 +221,13 @@ func runApply(args []string) error {
 		return err
 	}
 	rep := commandReport{Command: "apply", StartedAt: time.Now(), Checkout: *dir, Pin: m.Pin}
+
+	// A marker that upstream's own text already contains would report its op as
+	// applied without ever applying it: refuse before touching the checkout.
+	if bad := apply.MarkerCollisions(m, pristineFrom(*dir, m.Pin)); len(bad) > 0 {
+		rep.Drift = bad
+		return finish(rep, *report)
+	}
 
 	// The overlay source lives beside the tool (tool-relative); it is copied
 	// into the checkout root.
@@ -349,7 +364,13 @@ func runVerify(args []string) error {
 		return ok
 	}
 
-	// 1. Every hook op must be applied (or already applied): nothing drifted.
+	// 1. Every hook op must be applied (or already applied): nothing drifted,
+	// and no marker is satisfied by upstream's own text.
+	if bad := apply.MarkerCollisions(m, pristineFrom(*dir, m.Pin)); len(bad) > 0 {
+		rep.Drift = bad
+		rep.Steps = append(rep.Steps, stepReport{Name: "markers-unique-to-overlay", Ok: false})
+		return finish(rep, *report)
+	}
 	res := apply.Apply(*dir, m, false)
 	rep.Ops, rep.Drift = res.Ops, res.Drift
 	hooksOk := res.Ok
@@ -369,6 +390,7 @@ func runVerify(args []string) error {
 		"crates/ttmlfixer/src/ttml.rs",
 		"crates/ttmlfixer/src/convert.rs",
 		"crates/ttmlfixer/src/policy.rs",
+		"crates/ttmlfixer/src/jobs.rs",
 		"crates/ttmlfixer/src/client.rs",
 		"src-tauri/src/ttml_fixer.rs",
 		"ui/src/lib/ttmlfixer.ts",
@@ -391,7 +413,7 @@ func runVerify(args []string) error {
 
 	// 3. The crate's own tests.
 	if !timeStep("cargo-test-ttmlfixer", func() (string, error) {
-		return runIn(*dir, "cargo", "test", "-p", "ttmlfixer")
+		return runIn(*dir, "cargo", "test", "--locked", "-p", "ttmlfixer")
 	}) {
 		return finish(rep, *report)
 	}
@@ -401,7 +423,7 @@ func runVerify(args []string) error {
 
 	// 4. The whole limusic workspace must compile with the integration.
 	if !timeStep("cargo-check-workspace", func() (string, error) {
-		return runIn(*dir, "cargo", "check", "--workspace")
+		return runIn(*dir, "cargo", "check", "--workspace", "--locked")
 	}) {
 		if s := lastStep(&rep); s != nil && strings.Contains(s.Detail, "libmpv") {
 			s.Detail += " | hint: run `limusic-ttml-sync deps` to fetch the pinned libmpv DLL"
@@ -409,15 +431,30 @@ func runVerify(args []string) error {
 		return finish(rep, *report)
 	}
 
-	// 5. The UI must type-check with the injected components (bun toolchain).
+	// 5. The UI must type-check with the injected components, and upstream's own
+	// self-checks (settings search, locales, ...) must still pass with them.
+	// limusic uses pnpm (ui/pnpm-lock.yaml); bun is only a fallback.
 	ui := filepath.Join(*dir, "ui")
-	if !timeStep("bun-install-ui", func() (string, error) {
-		return runIn(ui, "bun", "install")
+	pm := "pnpm"
+	if _, err := exec.LookPath("pnpm"); err != nil {
+		pm = "bun"
+	}
+	install := []string{"install", "--frozen-lockfile"}
+	if pm == "bun" {
+		install = []string{"install"}
+	}
+	if !timeStep(pm+"-install-ui", func() (string, error) {
+		return runIn(ui, pm, install...)
 	}) {
 		return finish(rep, *report)
 	}
-	timeStep("bun-run-check-ui", func() (string, error) {
-		return runIn(ui, "bun", "run", "check")
+	if !timeStep(pm+"-check-ui", func() (string, error) {
+		return runIn(ui, pm, "run", "check")
+	}) {
+		return finish(rep, *report)
+	}
+	timeStep(pm+"-test-ui", func() (string, error) {
+		return runIn(ui, pm, "run", "test")
 	})
 	return finish(rep, *report)
 }

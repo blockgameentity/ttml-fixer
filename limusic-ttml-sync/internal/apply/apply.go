@@ -194,3 +194,32 @@ func CopyOverlay(root, overlay string) ([]string, error) {
 	})
 	return copied, err
 }
+
+// MarkerCollisions returns the ops whose idempotency marker already appears in
+// the *pristine* upstream file. Such a marker would report the op "already
+// applied" without ever applying it. This really happened: upstream grew its
+// own `PROVIDERS: [&str; 9]` and the old marker for the provider-list edit
+// silently matched it, so the provider would never have been registered.
+//
+// pristine returns the unmodified upstream content of a file (for a git
+// checkout: `git show <pin>:<file>`); an error means the file is new or
+// unreadable and cannot collide.
+func MarkerCollisions(m Manifest, pristine func(file string) (string, error)) []OpResult {
+	var out []OpResult
+	for _, hook := range m.Hooks {
+		raw, err := pristine(hook.File)
+		if err != nil {
+			continue
+		}
+		content := strings.ReplaceAll(raw, "\r\n", "\n")
+		for _, op := range hook.Ops {
+			if op.Marker != "" && strings.Contains(content, op.Marker) {
+				out = append(out, OpResult{
+					hook.File, op.Op, "drift",
+					fmt.Sprintf("marker %q already appears in pristine upstream text", op.Marker),
+				})
+			}
+		}
+	}
+	return out
+}

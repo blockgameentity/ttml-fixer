@@ -1,0 +1,9 @@
+{
+  "version": "1.5.0-rc.2",
+  "src": "sha256-bVffzGHCZLt/S1R9AI6MKnGm6Tlccxgn+HPvs2CEvcs=",
+  "cargo": "sha256-ioIB01ZO2LmspvufR+goJTgqV5UyuTLf+mM/ebtNh8c=",
+  "pnpm": "sha256-6j4zVx/bTuSdvO9bd7bLwxU5hNQElR1dqbhHRehvohs=",
+  "rustyV8Version": "130.0.7",
+  "rustyV8": "sha256-pkdsuU6bAkcIHEZUJOt5PXdzK424CEgTLXjLtQ80t10=",
+  "linderaIpadic": "sha256-CZ5G6A1V58DWkGeDr/cTdI4a6Q9Gxe+W7BU7vwm/VVA="
+}

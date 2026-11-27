@@ -81,3 +81,7 @@ backend/_*.sh
 
 # Plugin build output lives in spicy-ttml-sync/.gitignore (node_modules/).
 backend/nuitka-crash-report.xml
+
+# Nix build output symlinks.
+/result
+/result-*

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "upstream": "https://github.com/SimoHypers/limusic.git",
-  "pin": "d82372cdd3016e3c5e28ea8022596b7fefdf681a",
+  "pin": "d9f7dcf89510a2f6cb105bd8d9b2a5eed34eb2af",
   "overlayDir": "overlay",
   "windowsDeps": {
     "libmpv": {
@@ -37,6 +37,24 @@
       ]
     },
     {
+      "file": "Cargo.lock",
+      "description": "lockfile entries for the new workspace member (offline-resolvable: every dependency is already locked); keeps `cargo --locked` and Nix's vendored build consistent",
+      "ops": [
+        {
+          "op": "replace",
+          "anchor": " \"tracing\",\n \"tracing-subscriber\",\n \"unicode-normalization\",\n \"urlencoding\",\n \"wana_kana\",\n",
+          "text": " \"tracing\",\n \"tracing-subscriber\",\n \"ttmlfixer\",\n \"unicode-normalization\",\n \"urlencoding\",\n \"wana_kana\",\n",
+          "marker": " \"ttmlfixer\",\n"
+        },
+        {
+          "op": "insert-before",
+          "anchor": "[[package]]\nname = \"tungstenite\"\nversion = \"0.24.0\"\n",
+          "text": "[[package]]\nname = \"ttmlfixer\"\nversion = \"0.1.0\"\ndependencies = [\n \"reqwest 0.12.28\",\n \"serde\",\n \"serde_json\",\n]\n\n",
+          "marker": "name = \"ttmlfixer\""
+        }
+      ]
+    },
+    {
       "file": "src-tauri/src/lib.rs",
       "description": "register the ttml_fixer glue module and its commands",
       "ops": [
@@ -60,9 +78,9 @@
       "ops": [
         {
           "op": "replace",
-          "anchor": "pub const PROVIDERS: [&str; 8] =\n    [\"boidu\", \"lyricsplus\", \"lrclib\", \"youtube\", \"simpmusic\", \"netease\", \"qq\", \"kugou\"];",
-          "text": "pub const PROVIDERS: [&str; 9] =\n    [\"ttmlfixer\", \"boidu\", \"lyricsplus\", \"lrclib\", \"youtube\", \"simpmusic\", \"netease\", \"qq\", \"kugou\"];",
-          "marker": "PROVIDERS: [&str; 9]"
+          "anchor": "pub const PROVIDERS: [&str; 9] =\n    [\"limusic\", \"boidu\", \"unison\", \"lyricsplus\", \"lrclib\", \"youtube\", \"netease\", \"qq\", \"kugou\"];",
+          "text": "pub const PROVIDERS: [&str; 10] =\n    [\"limusic\", \"ttmlfixer\", \"boidu\", \"unison\", \"lyricsplus\", \"lrclib\", \"youtube\", \"netease\", \"qq\", \"kugou\"];",
+          "marker": "\"limusic\", \"ttmlfixer\""
         },
         {
           "op": "insert-after",
@@ -84,8 +102,8 @@
       "ops": [
         {
           "op": "replace",
-          "anchor": "    let req = crate::lyrics::LyricsRequest { video_id, title, artists, album, duration };\n    crate::lyrics::get_lyrics(state.inner(), req, source).await\n}",
-          "text": "    let req = crate::lyrics::LyricsRequest { video_id, title, artists, album, duration };\n    let snapshot = crate::ttml_fixer::RequestSnapshot {\n        video_id: req.video_id.clone(),\n        title: req.title.clone(),\n        artists: req.artists.clone(),\n        album: req.album.clone(),\n        duration: req.duration,\n        preview: source.is_some(),\n    };\n    let lyrics = crate::lyrics::get_lyrics(state.inner(), req, source).await;\n    crate::ttml_fixer::maybe_autosync(state.inner(), snapshot, lyrics.as_ref().ok().and_then(|l| l.as_ref()));\n    lyrics\n}",
+          "anchor": "    let req = crate::lyrics::LyricsRequest { video_id, title, artists, album, duration, searched };\n    crate::lyrics::get_lyrics(state.inner(), req, source).await\n}",
+          "text": "    let req = crate::lyrics::LyricsRequest { video_id, title, artists, album, duration, searched };\n    let snapshot = crate::ttml_fixer::RequestSnapshot {\n        video_id: req.video_id.clone(),\n        title: req.title.clone(),\n        artists: req.artists.clone(),\n        album: req.album.clone(),\n        duration: req.duration,\n        // A source preview, or a title typed in the picker: not the song's own lyrics.\n        preview: source.is_some() || req.searched,\n    };\n    let lyrics = crate::lyrics::get_lyrics(state.inner(), req, source).await;\n    crate::ttml_fixer::maybe_autosync(state.inner(), snapshot, lyrics.as_ref().ok().and_then(|l| l.as_ref()));\n    lyrics\n}",
           "marker": "crate::ttml_fixer::maybe_autosync"
         }
       ]
@@ -101,28 +119,34 @@
           "marker": "TtmlFixerSettings"
         },
         {
-          "op": "insert-after",
-          "anchor": "\t\t\t\t\t\t<section class={GROUP} id=\"settings-lyrics\">\n\t\t\t\t\t\t\t<h3 class={LABEL}>{t('settings.sections.lyrics')}</h3>\n\t\t\t\t\t\t\t<LyricsSourcesSettings {settings} />\n\t\t\t\t\t\t</section>\n",
-          "text": "\t\t\t\t\t\t<section class={GROUP} id=\"settings-ttml-fixer\">\n\t\t\t\t\t\t\t<TtmlFixerSettings {settings} />\n\t\t\t\t\t\t</section>\n",
+          "op": "insert-before",
+          "anchor": "\t\t\t\t\t\t<section class={GROUP} id=\"settings-karaoke\">\n",
+          "text": "\t\t\t\t\t\t<section class={GROUP} id=\"settings-ttml-fixer\">\n\t\t\t\t\t\t\t<h3 class={LABEL}>TTML Fixer</h3>\n\t\t\t\t\t\t\t<div data-settings-card class={CARD}>\n\t\t\t\t\t\t\t\t<TtmlFixerSettings {settings} />\n\t\t\t\t\t\t\t</div>\n\t\t\t\t\t\t</section>\n",
           "marker": "settings-ttml-fixer"
         }
       ]
     },
     {
-      "file": "ui/src/lib/components/LyricsView.svelte",
-      "description": "show pipeline results when they land in the lyrics cache",
+      "file": "ui/src/lib/lyricsSources.ts",
+      "description": "badge the ttmlfixer source as word-timed in Settings and the picker",
       "ops": [
         {
           "op": "insert-after",
-          "anchor": "\timport { playback } from '$lib/player.svelte';\n",
-          "text": "\timport { watchTtmlFixer } from '$lib/ttmlfixer';\n",
-          "marker": "$lib/ttmlfixer"
-        },
+          "anchor": "\tlyricsplus: 'words',\n",
+          "text": "\tttmlfixer: 'words',\n",
+          "marker": "ttmlfixer: 'words'"
+        }
+      ]
+    },
+    {
+      "file": "ui/src/lib/locales/en.json",
+      "description": "English blurb for the ttmlfixer row in Settings > Lyrics Sources (other locales fall back to English)",
+      "ops": [
         {
-          "op": "insert-before",
-          "anchor": "\t// Last synced line whose cue has passed (lines arrive sorted by time).",
-          "text": "\t// TTML Fixer (injected): the local pipeline finishes long after the song\n\t// started; when its word-timed result lands, show it — unless the source\n\t// was picked by hand meanwhile.\n\t$effect(() =>\n\t\twatchTtmlFixer((videoId, l) => {\n\t\t\tif (videoId !== requested || lyrics?.pinned) return;\n\t\t\tlyrics = l;\n\t\t\tmissing = !l.instrumental;\n\t\t\thasScrolled = false;\n\t\t})\n\t);\n\n",
-          "marker": "watchTtmlFixer((videoId, l)"
+          "op": "replace",
+          "anchor": "\t\t\t\"kugou\": \"Chinese catalogue, for the rarer tracks.\"\n",
+          "text": "\t\t\t\"kugou\": \"Chinese catalogue, for the rarer tracks.\",\n\t\t\t\"ttmlfixer\": \"Your own TTML Fixer pipeline: word-timed lyrics it already made for this song, served from your machine.\"\n",
+          "marker": "\"ttmlfixer\": \"Your own TTML Fixer"
         }
       ]
     }
