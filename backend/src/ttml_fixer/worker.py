@@ -342,6 +342,10 @@ class WorkerSupervisor:
         self._startup_safety_code: str | None = None
         self._last_reconcile = 0.0
         self._last_heartbeat = 0.0
+        # Separate from the heartbeat: the state document is written just before
+        # each heartbeat check, and sharing its timer kept the lock from ever
+        # being renewed.
+        self._last_state_write = 0.0
         self._last_safety_check = 0.0
         self._last_memory: int | None = None
         self._last_disk_free: int | None = None
@@ -545,7 +549,7 @@ class WorkerSupervisor:
         from . import metrics
 
         now = self._monotonic()
-        if not force and self._last_state.get("state") == state and now - self._last_heartbeat < self.heartbeat_interval_s:
+        if not force and self._last_state.get("state") == state and now - self._last_state_write < self.heartbeat_interval_s:
             return
         if active_work_id is None and self._active is not None and state == "busy":
             active_work_id = self._active.work_id
@@ -567,7 +571,7 @@ class WorkerSupervisor:
         try:
             _atomic_json(self._state_path, value)
             self._last_state = value
-            self._last_heartbeat = now
+            self._last_state_write = now
         except OSError:
             # Durable processing must not be allowed to die because a
             # best-effort health document could not be refreshed.
